@@ -1,0 +1,105 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helper Functions ---
+    
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Entity Validations ---
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'email']) 
+        && data.uid == request.auth.uid 
+        && data.email is string 
+        && data.email.size() <= 256
+        && (!data.keys().contains('targetGlucoseMin') || data.targetGlucoseMin is number)
+        && (!data.keys().contains('targetGlucoseMax') || data.targetGlucoseMax is number)
+        && (!data.keys().contains('isPremium') || data.isPremium is bool);
+    }
+
+    function isValidGlucoseLog(data) {
+      return data.keys().hasAll(['userId', 'value', 'timestamp'])
+        && data.userId == request.auth.uid
+        && data.value is number
+        && data.value > 0
+        && data.value < 1000
+        && data.timestamp is timestamp;
+    }
+
+    function isValidNutritionLog(data) {
+      return data.keys().hasAll(['userId', 'foodName', 'carbs', 'timestamp'])
+        && data.userId == request.auth.uid
+        && data.foodName is string
+        && data.foodName.size() <= 256
+        && data.carbs is number
+        && data.timestamp is timestamp;
+    }
+
+    function isValidInsulinLog(data) {
+      return data.keys().hasAll(['userId', 'units', 'type', 'timestamp'])
+        && data.userId == request.auth.uid
+        && data.units is number
+        && data.units > 0
+        && data.type in ['Bolus', 'Basal']
+        && data.timestamp is timestamp;
+    }
+
+    // --- Collection Matches ---
+
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUserProfile(incoming());
+      allow update: if isOwner(userId) && isValidUserProfile(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'targetGlucoseMin', 'targetGlucoseMax', 'insulinToCarbRatio', 'isPremium']);
+
+      match /glucoseLogs/{logId} {
+        allow list, get: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidGlucoseLog(incoming()) && isValidId(logId);
+        allow update: if isOwner(userId) && isValidGlucoseLog(incoming())
+          && incoming().diff(existing()).affectedKeys().hasOnly(['value', 'note', 'tags']);
+        allow delete: if isOwner(userId);
+      }
+
+      match /nutritionLogs/{logId} {
+        allow list, get: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidNutritionLog(incoming()) && isValidId(logId);
+        allow update: if isOwner(userId) && isValidNutritionLog(incoming())
+          && incoming().diff(existing()).affectedKeys().hasOnly(['foodName', 'carbs', 'protein', 'fat', 'calories', 'imageUrl']);
+        allow delete: if isOwner(userId);
+      }
+
+      match /insulinLogs/{logId} {
+        allow list, get: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidInsulinLog(incoming()) && isValidId(logId);
+        allow update: if isOwner(userId) && isValidInsulinLog(incoming())
+          && incoming().diff(existing()).affectedKeys().hasOnly(['units', 'type']);
+        allow delete: if isOwner(userId);
+      }
+    }
+  }
+}

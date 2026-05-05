@@ -1,0 +1,80 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Stores user-specific settings and primary health metrics.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "targetGlucoseMin": { "type": "number" },
+        "targetGlucoseMax": { "type": "number" },
+        "insulinToCarbRatio": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "isPremium": { "type": "boolean" }
+      },
+      "required": ["uid", "email"]
+    },
+    "GlucoseLog": {
+      "title": "Glucose Log",
+      "description": "A single blood glucose measurement.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "value": { "type": "number" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "note": { "type": "string" },
+        "tags": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["userId", "value", "timestamp"]
+    },
+    "NutritionLog": {
+      "title": "Nutrition Log",
+      "description": "Log of food intake with macro breakdown.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "foodName": { "type": "string" },
+        "carbs": { "type": "number" },
+        "protein": { "type": "number" },
+        "fat": { "type": "number" },
+        "calories": { "type": "number" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "imageUrl": { "type": "string" },
+        "aiExtracted": { "type": "boolean" }
+      },
+      "required": ["userId", "foodName", "carbs", "timestamp"]
+    },
+    "InsulinLog": {
+      "title": "Insulin Log",
+      "description": "Log of insulin doses.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "units": { "type": "number" },
+        "type": { "type": "string", "enum": ["Bolus", "Basal"] },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "units", "type", "timestamp"]
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": "UserProfile",
+      "description": "User profile document."
+    },
+    "users/{userId}/glucoseLogs/{logId}": {
+      "schema": "GlucoseLog",
+      "description": "Subcollection for glucose readings."
+    },
+    "users/{userId}/nutritionLogs/{logId}": {
+      "schema": "NutritionLog",
+      "description": "Subcollection for food logs."
+    },
+    "users/{userId}/insulinLogs/{logId}": {
+      "schema": "InsulinLog",
+      "description": "Subcollection for insulin doses."
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "DiaTrack",
+  "description": "A high-converting, AI-powered diabetes tracking platform featuring multimodal nutrition logging, glucose trend analysis, and predictive health insights.",
+  "requestFramePermissions": [
+    "camera"
+  ],
+  "majorCapabilities": [
+    "AI-powered multimodal logging",
+    "Real-time health dashboard",
+    "Predictive glucose monitoring"
+  ]
+}
